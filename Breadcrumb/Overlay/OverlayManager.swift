@@ -762,7 +762,7 @@ final class OverlayManager: NSObject {
         let foreground = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         // Never trust a preferred snapshot from an app that is no longer in front.
         let captured: ContextSnapshot?
-        if let preferredContext, foreground == preferredContext.bundleIdentifier || foreground == "com.tarun.breadcrumb" {
+        if let preferredContext, foreground == "com.tarun.breadcrumb" {
             captured = preferredContext
         } else {
             captured = contextObserver.captureCurrent()

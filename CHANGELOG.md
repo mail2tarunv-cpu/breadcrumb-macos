@@ -1,5 +1,10 @@
 # Changelog
 
+## November 30, 2026 — evaluation and foreground safety
+
+- Require a fresh target snapshot outside Breadcrumb's own UI instead of trusting an earlier window snapshot.
+- Added research references, a proposed evaluation protocol and portfolio release checklist.
+
 ## November 30, 2026 — context and privacy hardening
 
 - Added explicit document scope, stronger mismatch handling and session-aware return tracking.

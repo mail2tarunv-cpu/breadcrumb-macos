@@ -6,7 +6,7 @@
 
 **Leave a thought where it happened. Breadcrumb brings it back when you return.**
 
-A native macOS utility for leaving notes on the windows, documents and browser tabs you're working in. Instead of keeping a separate list of things to remember, Breadcrumb tries to bring the thought back into the context where it belongs.
+A native macOS utility for resuming interrupted work by leaving notes on the windows, documents and browser tabs you're working in. Instead of keeping a separate list of things to remember, Breadcrumb tries to bring the thought back into the context where it belongs.
 
 macOS 14+ · Native Swift / SwiftUI / AppKit · Local-first development beta (0.11.4, build 8)
 
@@ -42,7 +42,7 @@ Notes can also be edited, marked done, snoozed, archived or recovered from a sea
 - **Intentional resurfacing:** visibility depends on context, rather than a permanent floating desktop note.
 - **Local-first:** no account or automatic upload of notes.
 
-[Product scope](docs/PRODUCT.md) · [Interaction and design rationale](docs/DESIGN.md)
+[Product scope](docs/PRODUCT.md) · [Interaction and design rationale](docs/DESIGN.md) · [Research and evaluation plan](docs/EVALUATION.md)
 
 ## Under the hood
 
