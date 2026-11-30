@@ -56,7 +56,10 @@ final class BreadcrumbStore {
 
             if let current = defaults.data(forKey: storageKey),
                (try? decode(current)) != nil {
-                defaults.set(current, forKey: backupKey)
+                // Do not retain explicitly deleted records in the recovery slot.
+                let existing = try decode(current)
+                let activeIDs = Set(records.map(\.id))
+                defaults.set(try JSONEncoder().encode(existing.filter { activeIDs.contains($0.id) }), forKey: backupKey)
             } else if defaults.data(forKey: backupKey) == nil {
                 // First successful save: seed both slots so recovery is
                 // available immediately.

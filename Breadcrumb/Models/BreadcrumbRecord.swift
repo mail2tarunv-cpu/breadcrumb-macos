@@ -1,6 +1,11 @@
 import Foundation
 import SwiftUI
 
+enum BreadcrumbAttachmentScope: String, Codable {
+    case specificContext
+    case document
+}
+
 struct BreadcrumbRecord: Codable, Identifiable, Equatable {
     let id: UUID
     var text: String
@@ -24,6 +29,9 @@ struct BreadcrumbRecord: Codable, Identifiable, Equatable {
     var snoozedUntil: Date?
     var colorName: String?
     var completedAt: Date?
+    var attachmentScope: BreadcrumbAttachmentScope?
+
+    var effectiveAttachmentScope: BreadcrumbAttachmentScope { attachmentScope ?? .specificContext }
 
     init(
         id: UUID = UUID(),
@@ -51,6 +59,7 @@ struct BreadcrumbRecord: Codable, Identifiable, Equatable {
         self.snoozedUntil = nil
         self.colorName = BreadcrumbPreferences.defaultBreadcrumbColor.rawValue
         self.completedAt = nil
+        self.attachmentScope = .specificContext
 
         if let frame = context.windowFrame, frame.width > 0, frame.height > 0 {
             self.relativeX = min(max((anchorPoint.x - frame.minX) / frame.width, 0), 1)

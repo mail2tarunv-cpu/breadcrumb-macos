@@ -14,6 +14,7 @@ final class BreadcrumbEditorController {
         near anchorPoint: CGPoint,
         onSave: @escaping (String) -> Void,
         onColorChange: @escaping (BreadcrumbColor) -> Void,
+        onScopeChange: @escaping (BreadcrumbAttachmentScope) -> Void,
         onDone: @escaping () -> Void,
         onArchive: @escaping () -> Void,
         onDelete: @escaping () -> Void,
@@ -54,6 +55,9 @@ final class BreadcrumbEditorController {
             createdAt: record.createdAt,
             breadcrumbColor: record.breadcrumbColor,
             onColorChange: onColorChange,
+            attachmentScope: record.effectiveAttachmentScope,
+            canAttachToDocument: record.documentURL?.isEmpty == false,
+            onScopeChange: onScopeChange,
             onDone: { [weak self] in
                 onDone()
                 self?.dismiss()

@@ -218,7 +218,7 @@ final class BreadcrumbTests: XCTestCase {
         XCTAssertTrue(relaunched.matches(record))
     }
 
-    func testRelaunchCanFallBackToSelectedTabTitleWhenURLChanges() {
+    func testRelaunchRejectsChangedURLEvenWithSameTitle() {
         let frame = CGRect(x: 0, y: 0, width: 1200, height: 800)
 
         let original = ContextSnapshot(
@@ -251,7 +251,7 @@ final class BreadcrumbTests: XCTestCase {
             selectedTabIndex: 0
         )
 
-        XCTAssertTrue(relaunched.matches(record))
+        XCTAssertFalse(relaunched.matches(record))
     }
 
     func testSnoozeStateRoundTripsThroughStore() {
@@ -612,5 +612,40 @@ final class BreadcrumbTests: XCTestCase {
             anchorPoint: .zero
         )
         XCTAssertEqual(windowRecord.contextGroupName, "Design File")
+    }
+
+    func testExplicitDocumentScopeFollowsMovedTab() {
+        let frame = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let first = ContextSnapshot(bundleIdentifier: "com.apple.Safari", applicationName: "Safari", windowTitle: "Page", windowFrame: frame, processIdentifier: 100, windowNumber: 1, documentURL: "https://example.com/a", selectedTabIndex: 0)
+        let moved = ContextSnapshot(bundleIdentifier: "com.apple.Safari", applicationName: "Safari", windowTitle: "Page", windowFrame: frame, processIdentifier: 100, windowNumber: 2, documentURL: "https://example.com/a", selectedTabIndex: 3)
+        var record = BreadcrumbRecord(text: "Thought", context: first, anchorPoint: .zero)
+        XCTAssertFalse(moved.matches(record))
+        XCTAssertNotEqual(first.instanceKey, moved.instanceKey)
+        record.attachmentScope = .document
+        XCTAssertTrue(moved.matches(record))
+        let other = ContextSnapshot(bundleIdentifier: "com.apple.Safari", applicationName: "Safari", windowTitle: "Page", windowFrame: frame, processIdentifier: 100, windowNumber: 2, documentURL: "https://example.com/b", selectedTabIndex: 3)
+        XCTAssertFalse(other.matches(record))
+    }
+
+    func testDeletedRecordCannotReturnFromBackup() {
+        let name = "BreadcrumbTests.Delete.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = BreadcrumbStore(defaults: defaults)
+        let context = ContextSnapshot(bundleIdentifier: "com.test.app", applicationName: "Test", windowTitle: "File", windowFrame: CGRect(x: 0, y: 0, width: 800, height: 600))
+        let removed = BreadcrumbRecord(text: "Delete me", context: context, anchorPoint: .zero)
+        let kept = BreadcrumbRecord(text: "Keep me", context: context, anchorPoint: .zero)
+        store.save([removed, kept])
+        store.save([kept])
+        defaults.set(Data("invalid".utf8), forKey: "breadcrumb.records.v1")
+        XCTAssertEqual(store.load(), [kept])
+    }
+
+    func testLegacyScopeDefaultsToSpecificContext() throws {
+        let context = ContextSnapshot(bundleIdentifier: "com.test.app", applicationName: "Test", windowTitle: "File", windowFrame: CGRect(x: 0, y: 0, width: 800, height: 600))
+        var record = BreadcrumbRecord(text: "Legacy", context: context, anchorPoint: .zero)
+        record.attachmentScope = nil
+        let decoded = try JSONDecoder().decode(BreadcrumbRecord.self, from: JSONEncoder().encode(record))
+        XCTAssertEqual(decoded.effectiveAttachmentScope, .specificContext)
     }
 }

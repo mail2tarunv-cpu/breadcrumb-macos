@@ -92,3 +92,13 @@ A release candidate passes only when:
 3. drag/drop position remains stable;
 4. persisted data survives relaunch and recovery tests;
 5. no permission reset is required during an ordinary update.
+
+## New regression cases
+
+- Default scope keeps duplicate tabs separate; explicit document scope follows the same URL after moving/reordering and intentionally shows in duplicates.
+- A changed or missing URL must not automatically match a title-only fallback.
+- Switch to an unrelated app, including during a drag or context-summary display: overlays must hide.
+- Pause contextual notes and verify every contextual overlay hides; resume and verify matching notes return.
+- Export notes to a chosen file; inspect it only in a private location.
+- Delete a note, corrupt primary storage in a test environment, then verify deleted records do not return from backup.
+- Profile idle and active CPU/energy in Instruments; record the macOS version and target apps.

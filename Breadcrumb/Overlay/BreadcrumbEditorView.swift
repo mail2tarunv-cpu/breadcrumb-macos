@@ -13,6 +13,9 @@ struct BreadcrumbEditorView: View {
     let windowTitle: String?
     let createdAt: Date
     let onColorChange: (BreadcrumbColor) -> Void
+    @State private var attachmentScope: BreadcrumbAttachmentScope
+    let canAttachToDocument: Bool
+    let onScopeChange: (BreadcrumbAttachmentScope) -> Void
     let onDone: () -> Void
     let onSave: (String) -> Void
     let onArchive: () -> Void
@@ -27,6 +30,9 @@ struct BreadcrumbEditorView: View {
         createdAt: Date,
         breadcrumbColor: BreadcrumbColor,
         onColorChange: @escaping (BreadcrumbColor) -> Void,
+        attachmentScope: BreadcrumbAttachmentScope,
+        canAttachToDocument: Bool,
+        onScopeChange: @escaping (BreadcrumbAttachmentScope) -> Void,
         onDone: @escaping () -> Void,
         onSave: @escaping (String) -> Void,
         onArchive: @escaping () -> Void,
@@ -40,6 +46,9 @@ struct BreadcrumbEditorView: View {
         self.createdAt = createdAt
         _selectedColor = State(initialValue: breadcrumbColor)
         self.onColorChange = onColorChange
+        _attachmentScope = State(initialValue: attachmentScope)
+        self.canAttachToDocument = canAttachToDocument
+        self.onScopeChange = onScopeChange
         self.onDone = onDone
         self.onSave = onSave
         self.onArchive = onArchive
@@ -122,6 +131,13 @@ struct BreadcrumbEditorView: View {
                 Spacer(minLength: 10)
 
                 Menu {
+                    if canAttachToDocument {
+                        Button(attachmentScope == .document ? "Limit to original window/tab" : "Follow document across windows") {
+                            attachmentScope = attachmentScope == .document ? .specificContext : .document
+                            onScopeChange(attachmentScope)
+                        }
+                        Divider()
+                    }
                     Button("Mark Done", systemImage: "checkmark.circle") {
                         onDone()
                     }

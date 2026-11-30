@@ -127,6 +127,8 @@ final class OverlayManager: NSObject {
     private var workspaceObserver: NSObjectProtocol?
     private var appearanceObserver: NSObjectProtocol?
     private var refreshTimer: Timer?
+    private(set) var presentationMode = false
+    private var resumePresentedKey: String?
     private var lastDecisionByRecord: [UUID: String] = [:]
     private var editingRecordID: UUID?
     private var draggingRecordID: UUID?
@@ -148,7 +150,7 @@ final class OverlayManager: NSObject {
 
     private let autoResumeEnabledKey = "breadcrumb.resume.autoEnabled"
     private let autoResumeCooldownKey = "breadcrumb.resume.cooldownMinutes"
-    private let contextHistoryKey = "breadcrumb.context.lastLeft.v1"
+    private let contextHistoryKey = "breadcrumb.context.lastLeft.v2"
 
     init(contextObserver: ContextObserver, store: BreadcrumbStore) {
         self.contextObserver = contextObserver
@@ -159,9 +161,11 @@ final class OverlayManager: NSObject {
             autoResumeCooldownKey: 15.0
         ])
 
+        UserDefaults.standard.removeObject(forKey: "breadcrumb.context.lastLeft.v1") // retire raw URL/title keys
         if let stored = UserDefaults.standard.dictionary(forKey: contextHistoryKey) as? [String: Double] {
             self.lastLeftAtByContext = stored.reduce(into: [:]) { result, item in
-                result[item.key] = Date(timeIntervalSince1970: item.value)
+                let date = Date(timeIntervalSince1970: item.value)
+                if date >= Date().addingTimeInterval(-30 * 86400) { result[item.key] = date }
             }
         }
 
@@ -197,7 +201,30 @@ final class OverlayManager: NSObject {
         }
     }
 
+    func setPresentationMode(_ enabled: Bool) {
+        presentationMode = enabled
+        if enabled {
+            for panel in panels.values { panel.orderOut(nil) }
+            contextStackController.dismiss()
+            resumeContextController.dismiss()
+            editorController.dismiss()
+            lastStableTargetContext = nil
+            pendingTargetContextKey = nil
+            pendingTargetContextSince = nil
+        } else { refresh() }
+    }
+
+    func setAttachmentScope(_ id: UUID, scope: BreadcrumbAttachmentScope) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        if scope == .document && (records[index].documentURL?.isEmpty != false) { return }
+        records[index].attachmentScope = scope
+        records[index].updatedAt = Date()
+        persist()
+        refresh()
+    }
+
     func presentResumeContext() {
+        guard !presentationMode else { return }
         guard let context = contextObserver.captureCurrent() else {
             DiagnosticLog.shared.record(
                 category: "Action",
@@ -243,11 +270,14 @@ final class OverlayManager: NSObject {
         }
 
         refreshTimer = Timer.scheduledTimer(
-            withTimeInterval: 0.15,
+            withTimeInterval: 0.35,
             repeats: true
         ) { [weak self] _ in
-            self?.refresh()
+            guard let self, !self.presentationMode,
+                  self.records.contains(where: { !$0.isArchived && !$0.isDone }) else { return }
+            self.refresh()
         }
+        refreshTimer?.tolerance = 0.08
 
         refresh()
     }
@@ -329,6 +359,7 @@ final class OverlayManager: NSObject {
         panels.removeValue(forKey: id)
         markerStates.removeValue(forKey: id)
         records.remove(at: index)
+        lastDecisionByRecord.removeValue(forKey: id)
         persist()
         if editingRecordID == id {
             editingRecordID = nil
@@ -640,7 +671,6 @@ final class OverlayManager: NSObject {
             summary: "Opened breadcrumb editor",
             detail: [
                 "id: \(id.uuidString)",
-                "text: \(record.text)",
                 "context: \(record.contextSummary)"
             ].joined(separator: "\n")
         )
@@ -665,6 +695,9 @@ final class OverlayManager: NSObject {
             },
             onColorChange: { [weak self] color in
                 self?.updateColor(id, color: color)
+            },
+            onScopeChange: { [weak self] scope in
+                self?.setAttachmentScope(id, scope: scope)
             },
             onDone: { [weak self] in
                 self?.markDone(id)
@@ -725,7 +758,15 @@ final class OverlayManager: NSObject {
     }
 
     private func refresh(preferredContext: ContextSnapshot? = nil) {
-        let captured = preferredContext ?? contextObserver.captureCurrent()
+        guard !presentationMode else { return }
+        let foreground = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // Never trust a preferred snapshot from an app that is no longer in front.
+        let captured: ContextSnapshot?
+        if let preferredContext, foreground == preferredContext.bundleIdentifier || foreground == "com.tarun.breadcrumb" {
+            captured = preferredContext
+        } else {
+            captured = contextObserver.captureCurrent()
+        }
         let context: ContextSnapshot?
 
         // Breadcrumb is an accessory app. Opening its menu, library, editor,
@@ -738,6 +779,9 @@ final class OverlayManager: NSObject {
             // frontmost). Do not fall back to the old context here: doing so
             // leaves its floating pill/card stranded on the desktop.
             guard let captured else {
+                lastStableTargetContext = nil
+                pendingTargetContextKey = nil
+                pendingTargetContextSince = nil
                 return nil
             }
 
@@ -760,7 +804,15 @@ final class OverlayManager: NSObject {
             }
 
             guard captured.hasStableIdentity else {
-                return lastStableTargetContext
+                lastStableTargetContext = nil
+                pendingTargetContextKey = nil
+                pendingTargetContextSince = nil
+                return nil
+            }
+            if let previous = lastStableTargetContext, previous.bundleIdentifier != captured.bundleIdentifier {
+                lastStableTargetContext = nil
+                pendingTargetContextKey = nil
+                pendingTargetContextSince = nil
             }
 
             // Browser accessibility snapshots can alternate between the old
@@ -791,14 +843,14 @@ final class OverlayManager: NSObject {
                 pendingTargetContext = captured
                 pendingTargetContextKey = candidateKey
                 pendingTargetContextSince = now
-                return lastStableTargetContext
+                return nil
             }
 
             pendingTargetContext = captured
 
             guard let pendingSince = pendingTargetContextSince,
                   now.timeIntervalSince(pendingSince) >= targetContextStabilityInterval else {
-                return lastStableTargetContext
+                return nil
             }
 
             pendingTargetContext = nil
@@ -816,6 +868,7 @@ final class OverlayManager: NSObject {
         }
 
         guard let context else {
+            markContextLeft()
             for record in records where !record.isArchived && !record.isDone {
                 hide(record: record, reason: "No focused window context")
             }
@@ -826,6 +879,7 @@ final class OverlayManager: NSObject {
         }
 
         if context.isMinimized {
+            markContextLeft()
             // A minimized target invalidates every floating surface tied to it.
             // Dismiss the context card/stack immediately as well as the pills;
             // otherwise those independent panels can remain visible after the
@@ -839,6 +893,13 @@ final class OverlayManager: NSObject {
             return
         }
 
+        if resumePresentedKey != nil && resumePresentedKey != context.instanceKey {
+            resumeContextController.dismiss()
+            resumePresentedKey = nil
+        }
+        if let editingRecordID, let record = records.first(where: { $0.id == editingRecordID }), !context.matches(record) {
+            editorController.dismiss()
+        }
         let matchingRecords = matchingRecords(for: context)
             .sorted { $0.createdAt < $1.createdAt }
 
@@ -865,7 +926,7 @@ final class OverlayManager: NSObject {
                 continue
             }
 
-            if record.id == draggingRecordID {
+            if record.id == draggingRecordID && context.matches(record) {
                 panel.orderFrontRegardless()
                 continue
             }
@@ -947,22 +1008,22 @@ final class OverlayManager: NSObject {
     }
 
     private func targetContextKey(for context: ContextSnapshot) -> String {
-        let document = context.documentURL?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = context.windowTitle?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let tab = context.selectedTabTitle?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        return [
-            context.bundleIdentifier,
-            document?.isEmpty == false ? document! : (title ?? ""),
-            tab ?? ""
-        ].joined(separator: "|")
+        context.instanceKey
     }
 
     private func contextKey(for context: ContextSnapshot) -> String {
-        targetContextKey(for: context)
+        context.instanceKey
+    }
+
+    private func markContextLeft() {
+        if let previous = activeContextKey {
+            lastLeftAtByContext[previous] = Date()
+            activeContextKey = nil
+            persistContextHistory()
+        }
+        autoResumeCandidateKey = nil
+        autoResumeCandidateSince = nil
+        resumePresentedKey = nil
     }
 
     private func updateContextVisit(for context: ContextSnapshot) {
@@ -982,6 +1043,8 @@ final class OverlayManager: NSObject {
     }
 
     private func persistContextHistory() {
+        let cutoff = Date().addingTimeInterval(-30 * 86400)
+        lastLeftAtByContext = Dictionary(uniqueKeysWithValues: lastLeftAtByContext.filter { $0.value >= cutoff }.sorted { $0.value > $1.value }.prefix(500).map { ($0.key, $0.value) })
         let encoded = lastLeftAtByContext.mapValues { $0.timeIntervalSince1970 }
         UserDefaults.standard.set(encoded, forKey: contextHistoryKey)
     }
@@ -1050,6 +1113,8 @@ final class OverlayManager: NSObject {
         records: [BreadcrumbRecord],
         source: String
     ) {
+        guard !presentationMode else { return }
+        resumePresentedKey = context.instanceKey
         contextStackController.dismiss()
         let contextTitle: String?
         if let tab = context.selectedTabTitle, !tab.isEmpty {
@@ -1189,7 +1254,6 @@ final class OverlayManager: NSObject {
             summary: "\(visible ? "SHOW" : "HIDE") · \(record.applicationName)",
             detail: [
                 "breadcrumb: \(record.id.uuidString)",
-                "text: \(record.text)",
                 "savedContext: \(record.contextSummary)",
                 "reason: \(reason)"
             ].joined(separator: "\n")

@@ -1,5 +1,14 @@
 # Changelog
 
+## November 30, 2026 — context and privacy hardening
+
+- Added explicit document scope, stronger mismatch handling and session-aware return tracking.
+- Hide overlays on ambiguous transitions; add presentation pause and plain JSON export.
+- Reduce fallback refresh frequency; bound and hash return history.
+- Filter deleted records from recovery backup and add regression tests.
+
+These are source changes; native behaviour and performance require manual validation.
+
 ## November 30, 2026 — documentation and reliability maintenance
 
 - Updated the README to reflect the source version (0.11.4, build 8).

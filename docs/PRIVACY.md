@@ -48,4 +48,10 @@ It omits breadcrumb note text and detailed diagnostic payloads.
 
 ## Deletion
 
-Deleting a breadcrumb removes it from Breadcrumb's current local records. The local last-good backup is part of the app's data-recovery mechanism and is updated as subsequent valid saves occur.
+Deletion filters removed records from the recovery slot on a successful save. This is not forensic secure erasure; older backups, exports and diagnostic entries may still contain metadata.
+
+## Controls
+
+The menu bar offers Pause Contextual Notes (Presentation), which hides contextual overlays until resumed. It does not prevent disclosure if you manually open the Library or composer. Export Notes writes plain JSON to a location you choose; it includes note text and context metadata. Import is not implemented yet. Notes are not encrypted by Breadcrumb.
+
+Return history stores hashed context keys, retains up to 500 entries for 30 days, and retires the old raw URL/title history. Hashes are not encryption. Newly written matching and editor diagnostics omit note text; older diagnostics can be cleared from the diagnostics view.

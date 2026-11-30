@@ -32,7 +32,7 @@ A conventional sticky note stores the thought, but not necessarily where it happ
 | --- | --- | --- |
 | Use the global capture shortcut, type a thought and press Return. | The note collapses into a small draggable micro-tab and hides when its context is no longer active. | Returning to a matching context reveals the note, positioned relative to the window. |
 
-Notes can also be edited, marked done, snoozed, archived or recovered from a searchable Library. Pick Up Where I Left Off summarizes relevant unfinished notes; crowded contexts can collapse into a stack.
+Notes can also be edited, marked done, snoozed, archived or recovered from a searchable Library. Choose document scope to follow the same URL across windows, or pause contextual overlays during presentations. Pick Up Where I Left Off summarizes relevant unfinished notes; crowded contexts can collapse into a stack.
 
 ## Designed to stay out of the way
 

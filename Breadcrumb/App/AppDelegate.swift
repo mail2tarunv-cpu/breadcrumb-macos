@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -243,6 +244,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
         )
 
+        let presentation = NSMenuItem(title: overlayManager.presentationMode ? "Resume Contextual Notes" : "Pause Contextual Notes (Presentation)", action: #selector(togglePresentationMode), keyEquivalent: "")
+        menu.addItem(presentation)
+        menu.addItem(NSMenuItem(title: "Export Notes…", action: #selector(exportNotes), keyEquivalent: ""))
+
         if !PermissionManager.hasAccessibilityAccess {
             menu.addItem(.separator())
             menu.addItem(
@@ -276,6 +281,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func newBreadcrumb() {
         composerController.present()
+    }
+
+    @objc private func togglePresentationMode() {
+        overlayManager.setPresentationMode(!overlayManager.presentationMode)
+        rebuildMenu()
+    }
+
+    @objc private func exportNotes() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "Breadcrumb-notes.json"
+        panel.message = "The export contains note text and context metadata in plain JSON. Keep it private."
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(overlayManager.allRecords).write(to: url, options: .atomic)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
+        }
     }
 
     @objc private func openHistory() {

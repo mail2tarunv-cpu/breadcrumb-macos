@@ -20,9 +20,9 @@
 
 ## Context identity
 
-A snapshot must have a usable non-minimized window and document or window identity. Matching checks the application bundle identifier first. Within a process session, conflicting known window numbers or tab indexes are rejected. Document URLs take precedence when available; after relaunch, a matching tab title can recover a context when a URL has changed. When document information is absent, available tab titles and then window titles provide fallback identity.
+A snapshot must have a usable non-minimized window and document or window identity. Matching checks the application bundle identifier first. Within a process session, conflicting known window numbers or tab indexes are rejected. Document URLs take precedence; mismatched or missing URLs do not fall back to titles. A title-only context with a known different process is not automatically restored. The optional document scope follows the same URL across windows and tabs; the default preserves instance specificity.
 
-This is a heuristic, not a permanent OS-level document ID. Tab indexes may change when tabs move or reorder; identical titles across sessions can be ambiguous. The conservative within-session policy may hide a valid note after a tab moves. The Library provides access to saved records even when automatic matching cannot resolve their context.
+This is a heuristic, not a permanent OS-level document ID. Tab indexes may change when tabs move or reorder; identical titles across sessions can be ambiguous. The default may hide a valid note after a tab moves; choose document scope in the note editor to follow a URL, including its duplicate tabs. Return tracking uses a session-aware hashed key; it may reset across relaunches. The Library provides access to saved records even when automatic matching cannot resolve their context.
 
 ## Geometry
 
@@ -37,3 +37,7 @@ The store encodes records using Codable and saves to UserDefaults. Before a vali
 SwiftUI provides the composer, editor, Library, settings and onboarding. AppKit provides floating panels and window control. Accessibility and NSWorkspace supply available context signals; Carbon hot keys support global capture. The current implementation does not use SwiftData or Screen Recording.
 
 [Privacy](PRIVACY.md) · [Reliability checklist](RELIABILITY_CHECKLIST.md)
+
+## Refresh and visibility
+
+Workspace activation triggers refresh. The fallback timer runs at 350 ms with tolerance and skips when no active records or presentation mode is enabled. Unknown or transitioning contexts hide overlays rather than carrying them into another application. These changes require live macOS testing and Instruments profiling; no performance gain is claimed.

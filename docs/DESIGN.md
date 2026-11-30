@@ -21,3 +21,7 @@ Capture with a global shortcut, type a thought, and save it with Return. Shift +
 | Native materials and semantic colours | Keep the utility consistent with macOS appearance. |
 
 These are design intentions and implemented interaction patterns, not measured usability outcomes. See the [manual reliability checklist](RELIABILITY_CHECKLIST.md) for behaviours that still require verification on a Mac.
+
+## Attachment scope
+
+The default is the captured window/tab context. When a document URL is available, the editor menu can switch to Follow document across windows. This intentionally includes duplicate tabs with the same URL. Pause Contextual Notes hides overlays during presentations; the Library remains available.
