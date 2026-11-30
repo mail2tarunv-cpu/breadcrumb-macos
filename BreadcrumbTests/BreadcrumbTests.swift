@@ -518,7 +518,7 @@ final class BreadcrumbTests: XCTestCase {
         XCTAssertEqual(fallbackPoint.x, frame.midX, accuracy: 0.0001)
         XCTAssertEqual(fallbackPoint.y, frame.midY, accuracy: 0.0001)
     }
-    func testBreadcrumbColorPersistsAndLegacyDefaultsToLavender() throws {
+    func testBreadcrumbColorPersistsAndLegacyColorsMigrate() throws {
         let suiteName = "BreadcrumbTests.Color.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -536,16 +536,22 @@ final class BreadcrumbTests: XCTestCase {
             context: context,
             anchorPoint: CGPoint(x: 300, y: 300)
         )
-        record.breadcrumbColor = .mint
+        record.breadcrumbColor = .green
 
         store.save([record])
         let loaded = try XCTUnwrap(store.load().first)
 
-        XCTAssertEqual(loaded.breadcrumbColor, .mint)
+        XCTAssertEqual(loaded.breadcrumbColor, .green)
 
         var legacy = loaded
         legacy.colorName = nil
-        XCTAssertEqual(legacy.breadcrumbColor, .lavender)
+        XCTAssertEqual(legacy.breadcrumbColor, .blue)
+        legacy.colorName = "mint"
+        XCTAssertEqual(legacy.breadcrumbColor, .green)
+        legacy.colorName = "lavender"
+        XCTAssertEqual(legacy.breadcrumbColor, .purple)
+        legacy.colorName = "unknown"
+        XCTAssertEqual(legacy.breadcrumbColor, .blue)
     }
     func testDoneStatePersistsThroughStore() throws {
         let suiteName = "BreadcrumbTests.Done.\(UUID().uuidString)"

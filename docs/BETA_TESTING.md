@@ -1,6 +1,6 @@
 # Breadcrumb Beta Testing
 
-Breadcrumb 0.10.1 is the current external-style beta candidate.
+The source currently identifies Breadcrumb as 0.11.4 (build 8), a development beta. This guide is a manual test plan, not a certification of a public release.
 
 ## What to test
 

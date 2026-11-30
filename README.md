@@ -1,124 +1,79 @@
-# Breadcrumb
+<p align="center">
+  <img src="demo/assets/breadcrumb-header.svg" alt="Breadcrumb — Leave a thought where it happened. A contextual note attached to a window." width="960">
+</p>
 
-Breadcrumb is a native macOS contextual memory layer.
+# Breadcrumb
 
 **Leave a thought where it happened. Breadcrumb brings it back when you return.**
 
-Current beta: **0.10.1 (build 3)**
+A native macOS utility for leaving notes on the windows, documents and browser tabs you're working in. Instead of keeping a separate list of things to remember, Breadcrumb tries to bring the thought back into the context where it belongs.
 
-## What it does
+macOS 14+ · Native Swift / SwiftUI / AppKit · Local-first development beta (0.11.4, build 8)
 
-- Native macOS menu-bar utility
-- Configurable global capture shortcut
-- Growing multiline capture palette
-  - Return saves
-  - Shift + Return inserts a new line
-  - Escape closes
-- App, focused-window, document, and available tab context detection
-- Window-relative breadcrumb positioning
-- Automatic hide/show as context changes
-- Draggable floating breadcrumb markers
-- Compact draggable micro-tabs with six standard accent colors
-- Click-to-open full editable note
-- Open / Done / Snoozed / Archived lifecycle with reopen, restore, and permanent delete
-- Searchable Library grouped by application and context
-- All / Active / Snoozed / Done / Archived Library filters
-- Pick Up Where I Left Off summary
-- Return-aware automatic resurfacing with persisted context-leave history
-- Crowded contexts collapse into a compact stack at five or more breadcrumbs
-- Local persistence with last-good backup recovery
-- Privacy-safe support summary for beta reports
-- First-run Accessibility onboarding
-- Native Settings
-- Launch at Login
-- Light/Dark Mode through system UI and materials
-- Automated macOS build and persistence/context tests
+[Build from source](docs/GETTING_STARTED.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Testing](docs/RELIABILITY_CHECKLIST.md)
 
-## Build and install locally
+![macOS Build](https://github.com/mail2tarunv-cpu/breadcrumb-macos/actions/workflows/macos-build.yml/badge.svg?branch=main)
 
-Requirements:
+## The problem
 
-- macOS 14+
-- Xcode
-- XcodeGen
+You're refining a Figma screen, notice a spacing issue, and switch to another app to answer a message. By the time you return, you've forgotten what you intended to fix.
 
-Install XcodeGen if needed:
+A conventional sticky note stores the thought, but not necessarily where it happened. Breadcrumb attaches it to the working context, so the note can disappear when you leave and return when you come back.
 
-```bash
-brew install xcodegen
-```
+<p align="center">
+  <img src="demo/assets/interaction.svg" alt="Concept diagram: capture a note in a design window, switch to another app, then return to see the note again." width="960">
+</p>
 
-Then:
+*Illustration of the core interaction, not an application screenshot.*
 
-```bash
-cd ~/breadcrumb-macos
-git pull
-zsh scripts/install-local.sh
-```
+## How it works
 
-The installer:
+| Capture | Switch | Return |
+| --- | --- | --- |
+| Use the global capture shortcut, type a thought and press Return. | The note collapses into a small draggable micro-tab and hides when its context is no longer active. | Returning to a matching context reveals the note, positioned relative to the window. |
 
-- regenerates the Xcode project
-- performs a clean Release build
-- signs using the configured Xcode development team
-- verifies the signature
-- replaces `/Applications/Breadcrumb.app`
-- keeps generated build products under a Spotlight-excluded directory
-- launches the installed app
+Notes can also be edited, marked done, snoozed, archived or recovered from a searchable Library. Pick Up Where I Left Off summarizes relevant unfinished notes; crowded contexts can collapse into a stack.
 
-Breadcrumb is a menu-bar utility, so it does not open a conventional main window.
+## Designed to stay out of the way
 
-## First run
+- **Context over organization:** attach a thought to the work instead of first choosing a folder.
+- **Fast capture:** a keyboard-driven composer keeps interruption short.
+- **Minimal presence:** compact markers leave the underlying application usable.
+- **Intentional resurfacing:** visibility depends on context, rather than a permanent floating desktop note.
+- **Local-first:** no account or automatic upload of notes.
 
-1. Open Breadcrumb.
-2. Enable **Window Awareness** when prompted.
-3. Open another app.
-4. Use the capture shortcut shown in Settings.
-5. Type a thought and press Return.
-6. Switch away and back to see the breadcrumb follow its context.
+[Product scope](docs/PRODUCT.md) · [Interaction and design rationale](docs/DESIGN.md)
 
-## Beta package
+## Under the hood
 
-After installing a verified build:
+<p align="center">
+  <img src="demo/assets/architecture.svg" alt="macOS Accessibility and workspace events feed context snapshots, matching and overlay placement; note records are stored locally." width="860">
+</p>
 
-```bash
-zsh scripts/package-beta.sh
-```
+Breadcrumb combines native operating-system integration with a deliberately small interaction model.
 
-This creates a ZIP and SHA-256 checksum under `dist/`.
+| Engineering challenge | Implementation |
+| --- | --- |
+| Recognize a workspace | [Accessibility context observer](Breadcrumb/Services/ContextObserver.swift) reads available app, window and tab metadata. |
+| Match saved notes | [ContextSnapshot](Breadcrumb/Models/ContextSnapshot.swift) compares context identity and available session metadata. |
+| Keep position relative | [BreadcrumbRecord](Breadcrumb/Models/BreadcrumbRecord.swift) stores normalized window coordinates. |
+| Manage native overlays | [OverlayManager](Breadcrumb/Overlay/OverlayManager.swift) controls visibility, positioning and stacks. |
+| Recover local notes | [BreadcrumbStore](Breadcrumb/Services/BreadcrumbStore.swift) uses Codable, UserDefaults and a last-good backup. |
 
-The current package uses the local development signing identity. Broad external distribution still requires **Developer ID signing and Apple notarization**.
+[Architecture and trade-offs](docs/ARCHITECTURE.md) · [Automated tests](BreadcrumbTests/BreadcrumbTests.swift) · [Manual reliability checklist](docs/RELIABILITY_CHECKLIST.md)
 
-## Architecture
+## Privacy and permissions
 
-- **SwiftUI** — composer, editor, Library, Settings, onboarding
-- **AppKit** — floating panels, menu bar, window behavior
-- **Accessibility APIs** — focused-window metadata and geometry
-- **NSWorkspace** — application activation
-- **Carbon hot keys** — global capture shortcut
-- **UserDefaults + Codable** — local persistence with recovery backup
+Breadcrumb uses macOS Accessibility permission to identify the working context. It does not require Screen Recording, an account or third-party analytics. Notes and available context metadata are stored locally. The current development build runs outside App Sandbox.
 
-See:
+[What is stored and why](docs/PRIVACY.md)
 
-- `docs/PRODUCT.md`
-- `docs/DESIGN.md`
-- `docs/ARCHITECTURE.md`
-- `docs/RELIABILITY_CHECKLIST.md`
-- `docs/BETA_TESTING.md`
-- `docs/RELEASE_CHECKLIST.md`
-- `docs/PRIVACY.md`
+## Project status and getting started
 
-## Privacy
+This is a development beta, not a notarized public release. Context recognition depends on metadata exposed by the target app; duplicate or reordered tabs and restored windows can be ambiguous. A public demo recording and externally distributable package are not currently available in this repository.
 
-Breadcrumb is local-first.
+Developers with macOS 14+, Xcode and XcodeGen can [build from source](docs/GETTING_STARTED.md). The original signed installer is intended for the project author's development environment.
 
-- No account
-- No third-party analytics
-- No automatic upload of notes or diagnostics
-- No Screen Recording permission in the current version
+[Beta testing](docs/BETA_TESTING.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
-The local development build currently runs without App Sandbox while cross-app Accessibility behavior is validated.
-
-## Product rule
-
-If a feature does not make it faster to leave a thought, easier to recover its context, or easier to resume thinking, it does not belong in v1.
+Designed and developed by [Tarun Venkatesan](https://tarunvenkatesan.com), with AI-assisted development.

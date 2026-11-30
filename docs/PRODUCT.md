@@ -12,7 +12,7 @@ Breadcrumb is a macOS contextual memory layer that lets people leave a thought o
 6. Returning to the matching app/window restores it.
 7. Breadcrumbs persist across launches.
 
-## V1 scope
+## V1 scope and direction
 - Menu bar app
 - Global capture shortcut
 - Composer near the pointer
@@ -34,5 +34,5 @@ Breadcrumb is a macOS contextual memory layer that lets people leave a thought o
 - Rich text
 - Tags/folders
 
-## Success criterion
+## Intended success criterion
 Open Figma → create “Fix this spacing” → switch to Chrome → marker disappears → return to the same Figma context → marker reappears in place → restart Breadcrumb → it is still there.

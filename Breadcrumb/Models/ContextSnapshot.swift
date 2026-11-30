@@ -65,31 +65,41 @@ struct ContextSnapshot: Equatable {
         let savedTabTitle = normalized(record.selectedTabTitle)
         let currentTabTitle = normalized(selectedTabTitle)
 
-        // A browser tab can legitimately move to another window. Window
-        // numbers, tab indexes, and even tab titles can change while the
-        // browser is restoring or moving a tab. The document URL is the
-        // stable identity, so presentation/session metadata must not make a
-        // valid breadcrumb disappear.
-        if let savedDocument,
-           let currentDocument,
-           savedDocument == currentDocument {
-            return true
+        // Within a process session, reject conflicting window/tab identities.
+        // Accessibility does not expose a stable per-tab ID for every app;
+        // an index is a conservative discriminator, not a persistent ID.
+        if sameSession {
+            if let savedWindow = record.windowNumber,
+               let currentWindow = windowNumber,
+               savedWindow != currentWindow {
+                return false
+            }
+            if let savedIndex = record.selectedTabIndex,
+               let currentIndex = selectedTabIndex,
+               savedIndex != currentIndex {
+                return false
+            }
         }
 
-        // If the URL is unavailable or changed during restoration, use the
-        // selected tab title as the next stable identifier.
-        if let savedTabTitle,
-           let currentTabTitle,
-           savedTabTitle == currentTabTitle {
-            return true
+        // Prefer the document identity. Across process relaunches, titles
+        // can help recover context when URLs change during restoration.
+        if let savedDocument, let currentDocument {
+            if savedDocument == currentDocument { return true }
+            if sameSession { return false }
+            if let savedTabTitle, let currentTabTitle {
+                return savedTabTitle == currentTabTitle
+            }
+            return false
         }
 
-        // Finally use the window title. This is especially useful while a
-        // browser is still restoring its accessibility hierarchy.
-        if let savedTitle,
-           let currentTitle,
-           savedTitle == currentTitle {
-            return true
+        // When both tab titles are available, a mismatch must not fall
+        // through to a generic window title shared by unrelated tabs.
+        if let savedTabTitle, let currentTabTitle {
+            return savedTabTitle == currentTabTitle
+        }
+
+        if let savedTitle, let currentTitle {
+            return savedTitle == currentTitle
         }
 
         return false
