@@ -1,7 +1,7 @@
 # Portfolio release checklist
 
 - Record genuine 10–15 second capture → switch → return footage on macOS, plus a window resize and the Library/return summary.
-- Capture current Light/Dark interfaces without personal information. Replace the explanatory illustrations with clearly labeled actual screenshots and recordings.
+- Capture current Light/Dark interfaces without personal information. Add clearly labeled actual screenshots and recordings; do not use mock product imagery.
 - Complete the [manual reliability matrix](RELIABILITY_CHECKLIST.md), including duplicate tabs, moved windows and presentation pause.
 - Profile idle and active CPU/energy using Instruments; publish measured results only.
 - GitHub About description: A native macOS utility for leaving contextual notes and resuming interrupted work.

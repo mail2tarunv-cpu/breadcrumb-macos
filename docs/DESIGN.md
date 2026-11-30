@@ -4,8 +4,6 @@ Breadcrumb should feel like a quiet macOS utility, not a second workspace.
 
 ## Core interaction
 
-![Capture, switch and return](../demo/assets/interaction.svg)
-
 Capture with a global shortcut, type a thought, and save it with Return. Shift + Return adds a new line; Escape cancels. A compact draggable micro-tab represents the saved thought. Opening a marker reveals an editable note; leaving the context hides the marker. Returning to a matching context can restore it.
 
 ## Decisions

@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="demo/assets/breadcrumb-header.svg" alt="Breadcrumb — Leave a thought where it happened. A contextual note attached to a window." width="960">
-</p>
-
 # Breadcrumb
 
 **Leave a thought where it happened. Breadcrumb brings it back when you return.**
@@ -19,12 +15,6 @@ macOS 14+ · Native Swift / SwiftUI / AppKit · Local-first development beta (0.
 You're refining a Figma screen, notice a spacing issue, and switch to another app to answer a message. By the time you return, you've forgotten what you intended to fix.
 
 A conventional sticky note stores the thought, but not necessarily where it happened. Breadcrumb attaches it to the working context, so the note can disappear when you leave and return when you come back.
-
-<p align="center">
-  <img src="demo/assets/interaction.svg" alt="Concept diagram: capture a note in a design window, switch to another app, then return to see the note again." width="960">
-</p>
-
-*Illustration of the core interaction, not an application screenshot.*
 
 ## How it works
 
